@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SnapVault</title>
+    <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+        
+         :root {
+            --bg: #0d0e12;
+            --s1: #15161c;
+            --s2: #1e1f28;
+            --border: #2c2d3d;
+            --accent: #e8c97a;
+            --accent2: #e87a9a;
+            --text: #dddde8;
+            --muted: #6868a0;
+            --ok: #7ae8b0;
+        }
+        
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Familjen Grotesk', sans-serif;
+            min-height: 100vh
+        }
+        
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            opacity: .03;
+            pointer-events: none;
+            z-index: 999
+        }
+        
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 36px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(13, 14, 18, .85);
+            backdrop-filter: blur(16px)
+        }
+        
+        .logo {
+            font-family: 'Instrument Serif', serif;
+            font-style: italic;
+            font-size: 1.6rem;
+            color: var(--accent);
+            letter-spacing: -0.5px
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .78rem;
+            color: var(--muted)
+        }
+        
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ok);
+            box-shadow: 0 0 8px var(--ok);
+            animation: blink 2s infinite
+        }
+        
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1
+            }
+            50% {
+                opacity: .3
+            }
+        }
+        
+        .layout {
+            display: flex;
+            min-height: calc(100vh - 57px)
+        }
+        
+        .sidebar {
+            width: 240px;
+            flex-shrink: 0;
+            border-right: 1px solid var(--border);
+            padding: 28px 0;
+            position: sticky;
+            top: 57px;
+            height: calc(100vh - 57px);
+            overflow-y: auto
+        }
+        
+        .sidebar-title {
+            font-size: .7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--muted);
+            padding: 0 20px 12px
+        }
+        
+        .channel-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 20px;
+            cursor: pointer;
+            font-size: .88rem;
+            color: var(--muted);
+            transition: all .15s;
+            border-left: 2px solid transparent
+        }
+        
+        .channel-item:hover {
+            color: var(--text);
+            background: var(--s1)
+        }
+        
+        .channel-item.active {
+            color: var(--accent);
+            border-left-color: var(--accent);
+            background: rgba(232, 201, 122, .06)
+        }
+        
+        .channel-item .ch-icon {
+            font-size: .9rem;
+            opacity: .7
+        }
+        
+        .channel-count {
+            margin-left: auto;
+            background: var(--s2);
+            border-radius: 10px;
+            padding: 2px 8px;
+            font-size: .72rem;
+            color: var(--muted)
+        }
+        
+        .sidebar-empty {
+            padding: 12px 20px;
+            font-size: .82rem;
+            color: var(--muted);
+            font-style: italic
+        }
+        
+        main {
+            flex: 1;
+            padding: 32px 36px;
+            min-width: 0
+        }
+        
+        .top-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 28px;
+            flex-wrap: wrap
+        }
+        
+        .page-title {
+            font-family: 'Instrument Serif', serif;
+            font-style: italic;
+            font-size: 1.8rem;
+            color: var(--text);
+            flex: 1
+        }
+        
+        .page-title span {
+            color: var(--accent)
+        }
+        
+        .search {
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 14px;
+            color: var(--text);
+            font-family: 'Familjen Grotesk', sans-serif;
+            font-size: .88rem;
+            outline: none;
+            width: 200px;
+            transition: border-color .2s
+        }
+        
+        .search::placeholder {
+            color: var(--muted)
+        }
+        
+        .search:focus {
+            border-color: var(--accent)
+        }
+        
+        .user-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 24px
+        }
+        
+        .chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: .8rem;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all .2s
+        }
+        
+        .chip:hover {
+            border-color: var(--accent);
+            color: var(--text)
+        }
+        
+        .chip.on {
+            background: rgba(232, 201, 122, .1);
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+        
+        .chip-av {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            font-size: .62rem;
+            font-weight: 700;
+            color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+        
+        .masonry {
+            columns: 4;
+            column-gap: 14px
+        }
+        
+        @media(max-width:1200px) {
+            .masonry {
+                columns: 3
+            }
+        }
+        
+        @media(max-width:800px) {
+            .masonry {
+                columns: 2
+            }
+        }
+        
+        @media(max-width:500px) {
+            .masonry {
+                columns: 1
+            }
+        }
+        
+        .card {
+            break-inside: avoid;
+            margin-bottom: 14px;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            background: var(--s1);
+            transition: transform .25s, border-color .25s, box-shadow .25s;
+            animation: up .4s ease both
+        }
+        
+        @keyframes up {
+            from {
+                opacity: 0;
+                transform: translateY(16px)
+            }
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+        
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(232, 201, 122, .4);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .5)
+        }
+        
+        .card img {
+            width: 100%;
+            display: block;
+            object-fit: cover
+        }
+        
+        .card-ov {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0, 0, 0, .92) 0%, transparent 55%);
+            opacity: 0;
+            transition: opacity .25s;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 14px
+        }
+        
+        .card:hover .card-ov {
+            opacity: 1
+        }
+        
+        .card-user {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+        
+        .card-av {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            font-size: .65rem;
+            font-weight: 700;
+            color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0
+        }
+        
+        .card-name {
+            font-size: .8rem;
+            font-weight: 700;
+            color: #fff
+        }
+        
+        .card-sub {
+            font-size: .7rem;
+            color: rgba(255, 255, 255, .45);
+            margin-top: 1px
+        }
+        
+        .card-thread {
+            font-size: .72rem;
+            color: var(--accent);
+            margin-bottom: 6px;
+            font-style: italic;
+            opacity: .9
+        }
+        
+        .center {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--muted)
+        }
+        
+        .center .ico {
+            font-size: 2.5rem;
+            margin-bottom: 12px
+        }
+        
+        .center p {
+            font-size: .95rem
+        }
+        
+        .mo-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(0, 0, 0, .88);
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center
+        }
+        
+        .mo-overlay.open {
+            display: flex
+        }
+        
+        .mo {
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            max-width: 780px;
+            width: 92%;
+            max-height: 92vh;
+            overflow: auto;
+            position: relative;
+            animation: zoomIn .25s ease
+        }
+        
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(.93)
+            }
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+        
+        .mo img {
+            width: 100%;
+            max-height: 520px;
+            object-fit: contain;
+            border-radius: 16px 16px 0 0;
+            background: #000
+        }
+        
+        .mo-info {
+            padding: 20px 24px
+        }
+        
+        .mo-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px
+        }
+        
+        .mo-av {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            font-size: .9rem;
+            font-weight: 700;
+            color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+        
+        .mo-name {
+            font-family: 'Instrument Serif', serif;
+            font-size: 1.2rem;
+            font-style: italic
+        }
+        
+        .mo-meta {
+            font-size: .78rem;
+            color: var(--muted);
+            margin-top: 2px
+        }
+        
+        .mo-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px
+        }
+        
+        .tag {
+            background: var(--s2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 3px 10px;
+            font-size: .75rem;
+            color: var(--muted);
+            font-family: monospace
+        }
+        
+        .mo-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            background: rgba(0, 0, 0, .5);
+            border: 1px solid rgba(255, 255, 255, .15);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #fff;
+            font-size: .9rem;
+            transition: background .2s
+        }
+        
+        .mo-close:hover {
+            background: rgba(232, 201, 122, .25)
+        }
+        
+        .spin {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            margin: 0 auto 12px
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">Influncer Fotografos</div>
+        <div class="status"><span class="dot"></span>sincronizado via Discord</div>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">Canais</div>
+            <div id="channelList">
+                <div class="sidebar-empty">nenhum canal ainda</div>
+            </div>
+        </aside>
+        <main>
+            <div class="top-bar">
+                <div class="page-title" id="pageTitle">Todas as <span>fotos</span></div>
+                <input class="search" id="search" placeholder="buscar usuario..." oninput="render()" />
+            </div>
+            <div class="user-row" id="userRow"></div>
+            <div id="gallery">
+                <div class="center">
+                    <div class="spin"></div>
+                    <p>carregando album...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="mo-overlay" id="modal" onclick="closeMo(event)">
+        <div class="mo">
+            <div class="mo-close" onclick="closeMo()">&#x2715;</div>
+            <img id="moImg" src="" alt="" />
+            <div class="mo-info">
+                <div class="mo-user">
+                    <div class="mo-av" id="moAv"></div>
+                    <div>
+                        <div class="mo-name" id="moName"></div>
+                        <div class="mo-meta" id="moMeta"></div>
+                    </div>
+                </div>
+                <div class="mo-tags" id="moTags"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var API = 'http://localhost:3000/api';
+        var all = [];
+        var activeUser = null;
+        var activeCh = null;
+
+        async function load() {
+            try {
+                var r = await fetch(API + '/photos');
+                all = await r.json();
+            } catch (e) {
+                all = demoPhotos();
+            }
+            buildSidebar();
+            render();
+        }
+
+        function buildSidebar() {
+            var map = {};
+            for (var i = 0; i < all.length; i++) {
+                var p = all[i];
+                var k = p.channel_id;
+                if (!map[k]) map[k] = {
+                    name: p.channel_name || k,
+                    count: 0,
+                    id: k
+                };
+                map[k].count++;
+            }
+            var list = document.getElementById('channelList');
+            var keys = Object.keys(map);
+            if (!keys.length) {
+                list.innerHTML = '<div class="sidebar-empty">nenhum canal ainda</div>';
+                return;
+            }
+            var html = '<div class="channel-item ' + (activeCh === null ? 'active' : '') + '" onclick="setChannel(null)">' +
+                '<span class="ch-icon">&#127968;</span> Todos' +
+                '<span class="channel-count">' + all.length + '</span></div>';
+            keys.sort(function(a, b) {
+                return map[b].count - map[a].count;
+            });
+            for (var j = 0; j < keys.length; j++) {
+                var ch = map[keys[j]];
+                html += '<div class="channel-item ' + (activeCh === ch.id ? 'active' : '') + '" onclick="setChannel(\'' + ch.id + '\')">' +
+                    '<span class="ch-icon">#</span>' + ch.name +
+                    '<span class="channel-count">' + ch.count + '</span></div>';
+            }
+            list.innerHTML = html;
+        }
+
+        function setChannel(id) {
+            activeCh = id;
+            activeUser = null;
+            var title = 'Todas as fotos';
+            if (id) {
+                for (var i = 0; i < all.length; i++) {
+                    if (all[i].channel_id === id) {
+                        title = all[i].channel_name || id;
+                        break;
+                    }
+                }
+            }
+            document.getElementById('pageTitle').innerHTML = id ?
+                '# <span>' + title + '</span>' :
+                'Todas as <span>fotos</span>';
+            buildSidebar();
+            render();
+        }
+
+        function render() {
+            var q = document.getElementById('search').value.toLowerCase();
+            var list = all.slice();
+            if (activeCh) list = list.filter(function(p) {
+                return p.channel_id === activeCh;
+            });
+            if (activeUser) list = list.filter(function(p) {
+                return p.discord_user === activeUser;
+            });
+            if (q) list = list.filter(function(p) {
+                return (p.discord_user && p.discord_user.toLowerCase().indexOf(q) >= 0) ||
+                    (p.title && p.title.toLowerCase().indexOf(q) >= 0) ||
+                    (p.thread_name && p.thread_name.toLowerCase().indexOf(q) >= 0);
+            });
+
+            var base = activeCh ? all.filter(function(p) {
+                return p.channel_id === activeCh;
+            }) : all;
+            var users = [],
+                seen = {};
+            for (var i = 0; i < base.length; i++) {
+                var u = base[i].discord_user;
+                if (u && !seen[u]) {
+                    seen[u] = true;
+                    users.push(u);
+                }
+            }
+            var chipsHtml = '';
+            for (var j = 0; j < users.length; j++) {
+                var u2 = users[j];
+                chipsHtml += '<div class="chip ' + (activeUser === u2 ? 'on' : '') + '" onclick="toggleUser(\'' + u2.replace(/'/g, "\\'") + '\')">' +
+                    '<div class="chip-av">' + ini(u2) + '</div>' + u2.split('#')[0] + '</div>';
+            }
+            document.getElementById('userRow').innerHTML = chipsHtml;
+
+            var el = document.getElementById('gallery');
+            if (!list.length) {
+                el.innerHTML = '<div class="center"><div class="ico">&#127756;</div><p>nenhuma foto aqui ainda.</p></div>';
+                return;
+            }
+            var cards = '';
+            for (var k = 0; k < list.length; k++) {
+                var p2 = list[k];
+                var authorName = p2.discord_user ? p2.discord_user.split('#')[0] : '?';
+                cards += '<div class="card" style="animation-delay:' + (k * 0.04) + 's" onclick="openMo(\'' + p2.id + '\')">' +
+                    '<img src="' + p2.image_url + '" loading="lazy" onerror="this.src=\'https://picsum.photos/seed/' + p2.id + '/400/300\'"/>' +
+                    '<div class="card-ov">' +
+                    (p2.thread_name ? '<div class="card-thread">&#128204; ' + p2.thread_name + '</div>' : '') +
+                    '<div class="card-user">' +
+                    '<div class="card-av">' + ini(p2.discord_user) + '</div>' +
+                    '<div><div class="card-name">' + authorName + '</div>' +
+                    '<div class="card-sub">' + fmt(p2.created_at) + '</div></div>' +
+                    '</div></div></div>';
+            }
+            el.innerHTML = '<div class="masonry">' + cards + '</div>';
+        }
+
+        function toggleUser(u) {
+            activeUser = activeUser === u ? null : u;
+            render();
+        }
+
+        function openMo(id) {
+            var p = null;
+            for (var i = 0; i < all.length; i++) {
+                if (all[i].id === id) {
+                    p = all[i];
+                    break;
+                }
+            }
+            if (!p) return;
+            document.getElementById('moImg').src = p.image_url;
+            document.getElementById('moAv').textContent = ini(p.discord_user);
+            document.getElementById('moName').textContent = p.discord_user;
+            document.getElementById('moMeta').textContent = '# ' + (p.channel_name || p.channel_id) +
+                (p.thread_name ? ' > ' + p.thread_name : '') + ' - ' + fmt(p.created_at);
+            document.getElementById('moTags').innerHTML =
+                '<span class="tag">channel: ' + p.channel_id + '</span>' +
+                (p.thread_name ? '<span class="tag">thread: ' + p.thread_name + '</span>' : '') +
+                '<span class="tag">id: ' + p.id + '</span>';
+            document.getElementById('modal').classList.add('open');
+        }
+
+        function closeMo(e) {
+            if (!e || e.target === document.getElementById('modal') || (e.target.className && e.target.className.indexOf('mo-close') >= 0))
+                document.getElementById('modal').classList.remove('open');
+        }
+
+        function ini(n) {
+            if (!n) return '?';
+            return n.split(/[#\s]/)[0].slice(0, 2).toUpperCase();
+        }
+
+        function fmt(iso) {
+            if (!iso) return '';
+            return new Date(iso).toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        function demoPhotos() {
+            var users = ['gamer#1234', 'shadow#5678', 'luna#9012', 'neon#3344'];
+            var channels = [{
+                id: '987654321',
+                name: 'fotos-gerais'
+            }, {
+                id: '111222333',
+                name: 'arte'
+            }, {
+                id: '555666777',
+                name: 'memes'
+            }];
+            var result = [];
+            for (var i = 0; i < 14; i++) {
+                result.push({
+                    id: 'd' + i,
+                    discord_user: users[i % users.length],
+                    discord_user_id: String(i),
+                    channel_id: channels[i % channels.length].id,
+                    channel_name: channels[i % channels.length].name,
+                    thread_name: i % 3 === 0 ? 'thread-' + i : '',
+                    image_url: 'https://picsum.photos/seed/' + (i + 10) + '/600/' + (300 + i * 30),
+                    title: 'foto ' + i,
+                    created_at: new Date(Date.now() - i * 3600000).toISOString()
+                });
+            }
+            return result;
+        }
+
+        load();
+    </script>
+</body>
+
+</html>

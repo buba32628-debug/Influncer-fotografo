@@ -1,0 +1,5 @@
+flask
+flask-cors
+discord.py
+aiohttp
+python-dotenv

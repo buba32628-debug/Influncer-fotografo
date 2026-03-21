@@ -1,12 +1,11 @@
-
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from datetime import datetime
 import uuid, json, os
 
-app  = Flask(__name__)
+app = Flask(__name__, static_folder='.', static_url_path='')
 CORS(app)
-DB   = "photos_db.json"
+DB = "photos_db.json"
 
 
 def load():
@@ -15,6 +14,11 @@ def load():
 
 def save(data):
     with open(DB, "w", encoding="utf-8") as f: json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+@app.route('/')
+def index():
+    return app.send_static_file('index.html')
 
 
 @app.route("/api/photos", methods=["GET"])
@@ -32,7 +36,7 @@ def get_photos():
 def add_photo():
     body = request.json or {}
     if not body.get("image_url") or not body.get("channel_id"):
-        return jsonify({"error": "image_url e channel_id são obrigatórios"}), 400
+        return jsonify({"error": "image_url e channel_id sao obrigatorios"}), 400
 
     db = load()
 
@@ -41,7 +45,7 @@ def add_photo():
         for p in db
     )
     if exists:
-        return jsonify({"skipped": True, "reason": "já existe"}), 200
+        return jsonify({"skipped": True}), 200
 
     photo = {
         "id":              str(uuid.uuid4())[:8],
@@ -51,7 +55,7 @@ def add_photo():
         "channel_name":    body.get("channel_name", ""),
         "thread_name":     body.get("thread_name", ""),
         "image_url":       body["image_url"],
-        "title":           body.get("title", "Sem título"),
+        "title":           body.get("title", "Sem titulo"),
         "created_at":      datetime.utcnow().isoformat() + "Z",
     }
     db.append(photo)
@@ -63,12 +67,11 @@ def add_photo():
 def del_photo(pid):
     db     = load()
     new_db = [p for p in db if p["id"] != pid]
-    if len(new_db) == len(db): return jsonify({"error": "não encontrado"}), 404
+    if len(new_db) == len(db): return jsonify({"error": "nao encontrado"}), 404
     save(new_db)
     return jsonify({"deleted": pid}), 200
 
 
 if __name__ == "__main__":
-    print("🚀 API em http://localhost:3000")
     port = int(os.environ.get("PORT", 3000))
-app.run(host="0.0.0.0", port=port, debug=False)
+    app.run(host="0.0.0.0", port=port, debug=False)
